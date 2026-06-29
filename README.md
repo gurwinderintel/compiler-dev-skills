@@ -1,7 +1,9 @@
-# claude-skills
+# compiler-dev-skills
 
 A collection of reusable [Claude Code skills](https://docs.anthropic.com/en/docs/claude-code/skills)
-built while contributing to the [Intel XPU backend for Triton](https://github.com/intel/intel-xpu-backend-for-triton).
+for compiler and GPU backend development — built while contributing to
+[Triton Intel XPU](https://github.com/intel/intel-xpu-backend-for-triton),
+PyTorch, and vLLM.
 
 Skills are markdown files with a frontmatter `description` that Claude Code uses
 to auto-select the right skill for your task.
