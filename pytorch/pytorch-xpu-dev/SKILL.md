@@ -1,11 +1,11 @@
 ---
 name: pytorch-xpu-dev
 description: >-
-  Develop, debug, and test PyTorch on Intel XPU (GPU). Use when: building
-  PyTorch from source for XPU; debugging torch.xpu failures vs CPU fallback;
-  working in torch/_inductor Intel-specific codepaths; writing or fixing XPU
-  ops in aten/src/ATen/native/xpu; running xpu test suites; or contributing
-  a fix to pytorch/pytorch that targets Intel GPU.
+  Build and test PyTorch on Intel XPU. Use when: building PyTorch from source
+  for XPU; a tensor ended up on CPU instead of XPU; torch.xpu op fails or
+  gives wrong results; working in torch/_inductor Intel codepaths; adding or
+  fixing an XPU op in aten/native/xpu; running the xpu test suite; or
+  debugging IPEX/inductor interaction on Intel GPU.
 ---
 
 # PyTorch Intel XPU Development

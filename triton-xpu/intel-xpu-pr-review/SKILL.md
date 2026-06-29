@@ -1,13 +1,13 @@
 ---
 name: intel-xpu-pr-review
 description: >-
-  Address review feedback on Intel XPU Triton backend PRs. Use when a
-  maintainer (@chengjunlu, @anmyachev, or others) has left comments on a PR:
-  read all comments systematically, verify both lowering paths before fixing,
-  run local tests, push, and write a concise reply. Covers the Intel-specific
-  review patterns: DPAS vs FMA hardware gating, AOT vs JIT compilation path
-  coverage, pre-commit (yapf/ruff/clang-format) requirements, and CI re-approval
-  flow for outside contributors.
+  Address reviewer comments on an Intel XPU Triton backend PR. Use when: a
+  maintainer has reviewed your PR; you need to verify both AOT (ocloc) and JIT
+  (Level Zero) paths before pushing a fix; pre-commit is blocking; CI needs
+  re-approval from a maintainer; or you need to write a concise reply that
+  closes out review comments. Covers DPAS vs FMA hardware gating, common
+  reviewer requests (fresh_triton_cache, walrus, both lowering paths), and
+  the outside-contributor CI approval flow.
 ---
 
 # Intel XPU PR Review Response

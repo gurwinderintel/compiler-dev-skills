@@ -1,11 +1,12 @@
 ---
 name: compiler-pass-dev
 description: >-
-  Write a new TTGIR/TTIR compiler pass for the Triton Intel XPU backend:
-  TableGen declaration, CMakeLists, Python binding, pipeline position, lit test,
-  and cost-model design. Use when adding a new optimization pass or modifying
-  an existing one — covers the full "idea to green lit test" loop, including
-  the hardware-specific checklist (DPAS vs FMA, SPIR-V vs GenISA).
+  Write or modify a TTGIR/TTIR compiler pass for Triton Intel XPU. Use when:
+  adding a new optimization pass; modifying one that fires incorrectly or not
+  at all; wiring a pass into the pipeline; writing a lit test; designing a cost
+  model; or debugging why a pass silently skips on real hardware. Covers
+  TableGen, CMakeLists, Python binding, pipeline position, hardware gating
+  (DPAS vs FMA, SPIR-V vs GenISA), and real-hardware verification.
 ---
 
 # Compiler Pass Development — Intel XPU Triton Backend

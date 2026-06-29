@@ -1,6 +1,6 @@
 # compiler-dev-skills
 
-A collection of reusable [Claude Code skills](https://docs.anthropic.com/en/docs/claude-code/skills)
+Reusable [Claude Code skills](https://docs.anthropic.com/en/docs/claude-code/skills)
 for compiler and GPU backend development — built while contributing to
 [Triton Intel XPU](https://github.com/intel/intel-xpu-backend-for-triton),
 PyTorch, and vLLM.
@@ -13,72 +13,70 @@ to auto-select the right skill for your task.
 ## Install
 
 ```bash
-git clone https://github.com/gurwinderintel/claude-skills.git
-cd claude-skills
+git clone https://github.com/gurwinderintel/compiler-dev-skills.git
+cd compiler-dev-skills
 
 # Global skills only:
 ./install.sh
 
-# Global + triton-xpu project skills:
-./install.sh /path/to/intel-xpu-backend-for-triton
+# Global + project skills (specify project type):
+./install.sh /path/to/intel-xpu-backend-for-triton triton-xpu
+./install.sh /path/to/pytorch pytorch
+./install.sh /path/to/vllm vllm
 ```
 
 ---
 
 ## Skills
 
-### Global (`~/.claude/skills/`)
-
-Available in any project.
+### Global (`~/.claude/skills/`) — available in any project
 
 | Skill | Triggers on |
 |---|---|
-| [windows-pybind11-build](global/windows-pybind11-build/SKILL.md) | WinError 1314, Python version mismatch, LNK1104, sibling-backend breaks |
-| [upstream-pr-lifecycle](global/upstream-pr-lifecycle/SKILL.md) | Respond to reviewer, split PR, CI re-approval, outside contributor |
-| [ci-driven-iteration](global/ci-driven-iteration/SKILL.md) | CI just failed, pre-commit failing, stop polling, tag maintainer |
+| [windows-pybind11-build](global/windows-pybind11-build/SKILL.md) | WinError 1314, junction, Python version mismatch on import, LNK1104 |
+| [upstream-pr-lifecycle](global/upstream-pr-lifecycle/SKILL.md) | respond to reviewer, split PR, outside contributor, CI re-approval |
+| [ci-driven-iteration](global/ci-driven-iteration/SKILL.md) | yapf/ruff/clang-format failing, CI check failed, pre-commit blocking, flake vs real |
+| [code-review](global/code-review/SKILL.md) | read PR diff, understand PR #N, spot incomplete fix, trace code path |
+| [format-and-lint](global/format-and-lint/SKILL.md) | files modified by formatter, run yapf, ruff failing, bulk fix style |
 
-### Triton Intel XPU (project-level)
-
-Copy into `<triton-repo>/.claude/skills/`.
+### Triton Intel XPU — copy into `<triton-repo>/.claude/skills/`
 
 | Skill | Triggers on |
 |---|---|
-| [triton-xpu-windows-build-and-bench](triton-xpu/triton-xpu-windows-build-and-bench/SKILL.md) | Rebuild libtriton, replicate PR, benchmark baseline vs, swap into winxpu |
-| [compiler-pass-dev](triton-xpu/compiler-pass-dev/SKILL.md) | Write a new TTGIR pass, TableGen, lit test, cost model |
-| [intel-xpu-pr-review](triton-xpu/intel-xpu-pr-review/SKILL.md) | anmyachev/chengjunlu commented, both lowering paths, address review |
+| [triton-xpu-windows-build-and-bench](triton-xpu/triton-xpu-windows-build-and-bench/SKILL.md) | rebuild libtriton, replicate PR, benchmark baseline vs, swap into winxpu |
+| [compiler-pass-dev](triton-xpu/compiler-pass-dev/SKILL.md) | write TTGIR pass, modify existing pass, lit test, cost model, pass not firing |
+| [intel-xpu-pr-review](triton-xpu/intel-xpu-pr-review/SKILL.md) | reviewer commented, both lowering paths, AOT JIT, address review, CI re-approve |
+
+Also included: [`PREFLIGHT.md`](triton-xpu/PREFLIGHT.md) — checklist to run before every PR push.
+
+### PyTorch — copy into `<pytorch-repo>/.claude/skills/`
+
+| Skill | Triggers on |
+|---|---|
+| [pytorch-xpu-dev](pytorch/pytorch-xpu-dev/SKILL.md) | build pytorch for XPU, tensor on wrong device, torch.xpu op failure, inductor XPU |
+
+### vLLM — copy into `<vllm-repo>/.claude/skills/`
+
+| Skill | Triggers on |
+|---|---|
+| [vllm-xpu-dev](vllm/vllm-xpu-dev/SKILL.md) | vLLM on XPU, inference fails, OOM on XPU, IPEX attention, XPU benchmark |
 
 ---
 
 ## How skills work
 
-Each skill's `SKILL.md` has a frontmatter `description` field. Claude Code reads
-this before each response and invokes the skill when your message matches.
-The description is what matters for auto-selection — keep it dense with the
-symptoms and verbs you'd naturally type.
+Claude Code reads each skill's `description` frontmatter before every response.
+When your message matches, it loads the full skill into context. The description
+is the trigger — keep it dense with the symptoms and verbs you'd naturally type.
 
-Skills are plain markdown — edit them directly as you learn new patterns.
-Commit improvements back here so they persist across machine reinstalls.
-
----
-
-### PyTorch (`pytorch/`)
-
-| Skill | Triggers on |
-|---|---|
-| [pytorch-xpu-dev](pytorch/pytorch-xpu-dev/SKILL.md) | Build PyTorch for XPU, torch.xpu failure, inductor XPU codepath, XPU op |
-
-### vLLM (`vllm/`)
-
-| Skill | Triggers on |
-|---|---|
-| [vllm-xpu-dev](vllm/vllm-xpu-dev/SKILL.md) | vLLM XPU worker, inference failure on XPU, vLLM benchmark, IPEX attention |
+Skills are plain markdown. Edit them as you learn new patterns and commit
+improvements back here so they persist across machine reinstalls.
 
 ---
 
 ## Background
 
-These skills were built over ~3 days of intensive Intel XPU Triton backend
-development: implementing PTSS overflow handling, writing compiler passes,
-responding to upstream reviewer feedback, and navigating Windows-specific
-build friction. Each skill captures a workflow that recurred enough to be
-worth formalising.
+Built over ~3 days of Intel XPU Triton backend development: PTSS overflow
+handling, compiler pass implementation, upstream reviewer feedback cycles, and
+Windows-specific build friction. Each skill captures a workflow that recurred
+enough to be worth formalising.

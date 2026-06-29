@@ -59,6 +59,16 @@ for device in cpu xpu; do
 done
 ```
 
+## Systematic XPU failure triage (start here)
+
+When you hit an unknown failure:
+
+1. **Minimise:** `pytest tests/test_<component>.py::test_<name> -v --device xpu`
+2. **XPU vs framework:** swap `--device cpu` — does it pass? If yes, problem is XPU-specific.
+3. **Check versions:** `python -c "import torch, vllm; print(torch.__version__, vllm.__version__)"`
+4. **Full traceback:** run with `python -u` (unbuffered); grep for `xpu`, `ipex`, `oneapi`, `sycl`
+5. **Isolate in 10 lines:** device-state contamination is common — a minimal repro script often reveals the root cause and is required for a useful bug report
+
 ## Debug common XPU failures
 
 **dtype mismatch:**

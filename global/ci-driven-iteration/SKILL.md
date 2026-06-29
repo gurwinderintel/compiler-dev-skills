@@ -1,11 +1,13 @@
 ---
 name: ci-driven-iteration
 description: >-
-  CI failure triage and fix-push loop. Use when: a CI check just failed and
-  you need to tell if it is a flake or real; pre-commit (yapf/ruff/clang-format)
-  is failing; you want to stop manually polling CI and set up a background
-  cron; or you need to tag a maintainer to re-approve CI after a push to a
-  fork PR. Generic — works for any GitHub Actions project.
+  Debug CI failures and automate monitoring for any GitHub Actions project.
+  Use when: yapf/ruff/clang-format pre-commit hook just failed; a test failed
+  on CI and you need to tell if it is a flake or a real bug; you want
+  background CI polling instead of manual status checks; or you pushed to a
+  fork PR and need a maintainer to re-approve and run CI. Covers formatter
+  fixes, log reading, flake vs real diagnosis, and the re-approval comment
+  template.
 ---
 
 # CI-Driven Iteration

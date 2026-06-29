@@ -37,34 +37,12 @@ If any are missing, fix first; this skill is the inner loop, not bootstrap.
 
 ## Fresh-clone bootstrap on Windows (one-time, no admin)
 
-`setup.py`'s `Path.symlink_to()` needs admin/Developer Mode on Windows and
-fails with `WinError 1314`. Use directory junctions (no privilege needed):
+See the **windows-pybind11-build** global skill → "Bootstrap: junctions instead
+of symlinks". Apply the same `mklink /J` + `update_symlink` patch to every copy
+in this project (`setup.py` and `python/build_helpers.py`).
 
-```bash
-cmd //c "mklink /J python\\<project>\\<dst> third_party\\<src>"   # per link
-```
-
-Then patch **every** `update_symlink`-style helper (often two copies — one
-in `setup.py`, one in `python/build_helpers.py`) to detect existing
-junctions and use `mklink /J` instead of `Path.symlink_to`:
-
-```python
-if os.name == "nt" and os.path.isdir(p) and os.path.isjunction(p):
-    if Path(os.readlink(p)).resolve() == src.absolute().resolve(): return
-    os.rmdir(p)
-elif p.is_symlink(): p.unlink()
-elif p.exists(): shutil.rmtree(p)
-if os.name == "nt":
-    subprocess.check_call(["cmd","/c","mklink","/J", str(p), str(src.absolute())])
-else:
-    p.symlink_to(src.absolute(), target_is_directory=True)
-```
-
-Patching only one helper fails CMake configure with
-`OSError: Cannot call rmtree on a symbolic link` (junctions aren't
-symlinks but `shutil.rmtree` follows them; Python 3.12+ refuses).
-Fresh `pip install -e .` after patches is ~25 minutes; the 20-second
-loop in Stage 1 only applies once.
+Fresh `pip install -e .` after patches is ~25 minutes. The 20-second loop in
+Stage 1 only applies once the full build exists.
 
 ## Stage 0 — Replicate a PR locally
 
