@@ -86,7 +86,8 @@ After every push, post a comment tagging `@chengjunlu @anmyachev`:
 - Request re-approval
 
 Maintainers must click "Approve and run" for each push. Without the tag +
-explicit ask, they may not notice.
+explicit ask, they may not notice. For flake-vs-real triage and log evidence,
+see [[ci-driven-iteration]].
 
 ## Anti-patterns
 
