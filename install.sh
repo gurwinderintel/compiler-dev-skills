@@ -21,10 +21,11 @@ done
 
 if [ -n "${1:-}" ]; then
     PROJECT="$1"
+    PROJECT_TYPE="${2:-triton-xpu}"   # triton-xpu | pytorch | vllm
     PROJECT_DEST="$PROJECT/.claude/skills"
-    echo "=== Installing triton-xpu skills to $PROJECT_DEST ==="
+    echo "=== Installing $PROJECT_TYPE skills to $PROJECT_DEST ==="
     mkdir -p "$PROJECT_DEST"
-    for skill_dir in "$REPO/triton-xpu"/*/; do
+    for skill_dir in "$REPO/$PROJECT_TYPE"/*/; do
         name=$(basename "$skill_dir")
         dest="$PROJECT_DEST/$name"
         mkdir -p "$dest"

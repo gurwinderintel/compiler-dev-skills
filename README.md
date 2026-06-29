@@ -59,6 +59,20 @@ Commit improvements back here so they persist across machine reinstalls.
 
 ---
 
+### PyTorch (`pytorch/`)
+
+| Skill | Triggers on |
+|---|---|
+| [pytorch-xpu-dev](pytorch/pytorch-xpu-dev/SKILL.md) | Build PyTorch for XPU, torch.xpu failure, inductor XPU codepath, XPU op |
+
+### vLLM (`vllm/`)
+
+| Skill | Triggers on |
+|---|---|
+| [vllm-xpu-dev](vllm/vllm-xpu-dev/SKILL.md) | vLLM XPU worker, inference failure on XPU, vLLM benchmark, IPEX attention |
+
+---
+
 ## Background
 
 These skills were built over ~3 days of intensive Intel XPU Triton backend
