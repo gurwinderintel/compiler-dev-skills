@@ -251,16 +251,10 @@ often suggest a cleaner alternative.
 
 **Split bundled fixes** pre-emptively; mark dependents `Depends on #NNNN`.
 
-**Three CI failure classes after first push:**
-
-- **Pre-commit (formatter)**: run formatters locally first. If it slips,
-  push the fix as `[Format]`.
-- **Contract change**: grep `except OldError` after exception-class changes.
-- **Infra flakes** (download timeouts): pull `gh api jobs/<id>/logs` before
-  reacting. Flakes need a re-run, not code.
-
-Fork PRs need maintainer approval to retrigger CI. Tag with green/blocked
-status.
+After first push, triage failures (formatter / contract change / infra flake)
+per [[ci-driven-iteration]]. Windows-specific: grep `except OldError` after any
+exception-class change. Fork PRs need maintainer approval to retrigger CI — tag
+with green/blocked status.
 
 ## Anti-patterns
 
@@ -269,6 +263,10 @@ status.
 - Proxy benchmark numbers ("kernel is 30% smaller in IR"). Reviewers want ms.
 - Single problem size = "sweep". 1.20× / 0.8× across configs is not 1.20×.
 - Shipping without `max error = 0.0` (or within dtype tolerance).
+- Trusting a hardcoded "bad config" blocklist as ground truth — it records
+  symptoms someone hit, not the kernel's real invariant. Re-test the space.
+- "It ran without crashing" ≠ correct. An autotune config can execute and
+  return wrong numbers; always validate against a reference.
 - Leaving the runtime venv in swapped state — other Python sessions break.
 - Pushing without running formatters locally (pre-commit will reject).
 - Changing an exception class without grepping old catchers (now propagate).
@@ -282,6 +280,23 @@ status.
   affect both the AOT (ocloc) path and the JIT (Level Zero) path?" Missing one
   costs a full reviewer round-trip. Same applies to SPIR-V vs GenISA paths in
   lowering code.
+
+## Debugging a disabled / flaky autotune config
+
+A hardcoded "bad config" list (`skip_dicts`, per-shape `early_prune`, `xfail`
+set) is a **symptom record, not the rule** — written from a few observed
+crashes, so it both over-blocks valid configs and under-blocks broken ones.
+
+1. Force ONE config per run in an isolated subprocess (an abort kills only that
+   probe, not the sweep); loop over the whole space.
+2. Validate against a reference (torch SDPA, etc.) within tolerance — "it ran"
+   ≠ correct; a config can execute and return garbage.
+3. Derive the real **invariant** from the pass/fail map (e.g. two tile dims must
+   match because one `program_id` indexes both while the grid is sized from one)
+   and replace the list with that one line.
+
+Symptoms drift: a config that segfaulted pre-compiler-fix may later compile but
+return wrong numbers. Re-test current behavior; distrust the stale comment.
 
 ## Asking the user mid-task
 

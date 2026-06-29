@@ -9,6 +9,42 @@ description: >-
 
 # Upstream PR Lifecycle
 
+## Before you implement ANYTHING: check for existing work
+
+When asked to fix/implement an issue, the FIRST step is to find out whether
+someone already did it. Skipping this wastes hours building the wrong thing —
+and the maintainers' chosen approach may be fundamentally different from yours.
+
+```bash
+REPO=<owner>/<repo>; N=<issue>
+
+# 1. Read the issue: assignee, milestone, labels, intent
+gh issue view $N --repo $REPO --json title,body,assignees,milestone,labels
+
+# 2. Search open AND closed PRs for the same topic (state all, not just open)
+gh pr list --repo $REPO --search "<keywords from issue title>" --state all \
+  --json number,title,state
+gh issue list --repo $REPO --search "<keywords>" --state all \
+  --json number,title,state   # duplicates / design discussion
+
+# 3. For any candidate PR: is it merged/approved? what's the real diff?
+gh pr view <PR> --repo $REPO --json state,reviewDecision,mergeable,body,files
+gh pr diff <PR> --repo $REPO
+gh api repos/$REPO/pulls/<PR>/comments --jq '.[] | "\(.user.login): \(.body)"'
+```
+
+Decision tree:
+- **An approved/mergeable PR that `Closes #N`** → there is no implementation
+  work. Report it, optionally apply its patch locally to verify, and stop.
+- **A closed PR for the same goal** → read WHY it closed. It often reveals the
+  approach the maintainers rejected, or a different lever for the same fix.
+- **The issue is assigned to someone** → they are likely already working it;
+  check their fork/branches before starting a parallel effort.
+
+A deterministic heuristic you invent may be exactly the thing the issue is
+trying to *replace*. Read the issue's stated intent (e.g. "add a tuning
+framework", "add more complex tuning on top") before assuming the fix's shape.
+
 ## Opening
 
 - Push to your fork, open against upstream main with `gh pr create --repo upstream/repo --head fork:branch`
@@ -58,9 +94,8 @@ Maintainers must click "Approve and run" before workflows start on each new
 push. After every push: tag reviewers explicitly in a comment listing which
 checks you expect to pass and flagging any known flakes. Never assume CI ran.
 
-To distinguish real failures from flakes: `gh api repos/<upstream>/actions/jobs/<id>/logs`
-Check error text. Network timeouts / wheel-download failures = re-run; test
-failures = investigate.
+For triaging a failed check (flake vs real, reading the log, expired logs), see
+[[ci-driven-iteration]] — the canonical CI-triage reference.
 
 ## Closing gracefully
 
@@ -72,6 +107,32 @@ When design feedback makes the whole approach wrong, self-close with a comment:
 
 Don't let stale PRs accumulate — they clutter the queue and signal low trust.
 
+## Intel internal PyTorch repo workflow
+
+For issues that trace to `torch/_inductor` and affect Intel XPU:
+- Internal repo: `intel-innersource/frameworks.ai.pytorch.private-gpu`
+- Base branch: `master_next` (NOT `main`)
+- PR naming: `[Inductor] <description>` with `Fixes: <upstream-issue-URL>`
+- After PR passes CI, post technical findings on the upstream Triton issue
+
+```bash
+# Create PR against master_next
+gh pr create --repo intel-innersource/frameworks.ai.pytorch.private-gpu \
+  --base master_next \
+  --title "[Inductor] Fix epilogue fusion pruning" \
+  --body "..."
+
+# Post to upstream issue
+gh issue comment <N> --repo intel/intel-xpu-backend-for-triton --body "<analysis>"
+```
+
+If `gh pr edit` fails with a GraphQL Projects Classic deprecation error, use
+the REST API instead:
+```bash
+gh api repos/intel-innersource/frameworks.ai.pytorch.private-gpu/pulls/<N> \
+  --method PATCH --field body="<new body>"
+```
+
 ## Anti-patterns
 
 - Pushing fixes without re-reading all reviewer comments — partial fixes cause
@@ -81,3 +142,5 @@ Don't let stale PRs accumulate — they clutter the queue and signal low trust.
 - Long PR comment replies — one sentence per addressed point is enough
 - Converting a PR to draft when blocked — add a comment explaining the block
   and ping when unblocked; draft PRs get lost
+- Adding "Generated with Claude Code" or AI attribution to PRs or comments
+- Opening against `main` instead of `master_next` on the internal PyTorch repo

@@ -49,6 +49,19 @@ Three failure classes:
 Never assume a failure is your code without reading the log. Never assume a
 flake is a flake without reading the log.
 
+### When the log is gone (expired 410)
+
+`gh api .../jobs/<id>/logs` returns `{"status":"410"}` once a run ages out
+(weeks/months). You then cannot read the literal failure text. Do NOT claim a
+fix "resolves that CI failure" — you have no direct evidence. Instead:
+- State what the failing job *exercised* (read the PR diff: what it added/removed).
+- Reproduce the same condition locally and show your fix passes it.
+- Be explicit that final confirmation requires re-running CI on the **same
+  hardware/runner labels** the old job used (`gh api .../jobs/<id> --jq .labels`).
+
+A fix verified on different hardware than the failure is a strong hypothesis,
+not a proof. Say so.
+
 ## Outside contributor CI approval
 
 Maintainers must click "Approve and run" for each new push on a fork PR.
@@ -74,6 +87,21 @@ Could you re-approve CI on the new commit?
   likely fixing a symptom, not the root cause
 - Pre-commit can be run locally: `pre-commit run --all-files` (install once
   with `pip install pre-commit && pre-commit install`)
+
+## Intel internal repo CI (`intel-innersource`)
+
+The `intel-innersource/frameworks.ai.pytorch.private-gpu` repo runs:
+- **Semgrep secrets scan** — flags hardcoded tokens, API keys, private URLs in diffs
+- Standard GitHub Actions checks (lint, test)
+
+Check CI status:
+```bash
+gh pr checks <N> --repo intel-innersource/frameworks.ai.pytorch.private-gpu
+```
+
+Semgrep findings are usually false positives on internal URLs or test fixtures.
+Review the finding before dismissing — if it flags a real secret, remove it
+before re-pushing.
 
 ## Anti-patterns
 
