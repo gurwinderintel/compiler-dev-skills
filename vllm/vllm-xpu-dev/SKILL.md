@@ -108,6 +108,31 @@ VLLM_ATTENTION_BACKEND=TORCH_SDPA python -m vllm ...
 4. vLLM CI runs Linux CUDA by default — tag your PR with `xpu` label to
    get XPU CI runners (requires maintainer)
 
+## Which vLLM repo does a fix belong in?
+
+There are three vLLM-related codebases — putting a fix in the wrong one means
+it never reaches users (or never reaches the benchmark):
+
+- **`vllm-project/vllm`** — true upstream. The Triton benchmark suite pins and
+  patches *this* (`unified_attention.patch` etc.).
+- **Intel vLLM fork** (`intel-innersource/applications.ai.gpu.vllm-xpu`) — where
+  XPU-specific fixes land and you have push access (analogous to the internal
+  PyTorch repo). A fix here does **NOT** flow into the Triton benchmark, because
+  the benchmark pins upstream, not the fork.
+- **Triton repo `*.patch`** — carries changes the pinned upstream lacks, *for the
+  benchmark only*.
+
+Decide by what the change *is*, not where you first edited it:
+- A change to **kernel/general code** (e.g. the TD `use_td_qo` / `_is_pow2_nq`
+  gate, which is upstream vLLM code) belongs in **vLLM** — primary PR to the
+  Intel fork. Verify it's not patch-introduced: with the benchmark's vllm clone
+  clean (no patch), `grep` the symbol — if it's already there, it's vLLM code.
+- A change only to **tile sizing / BLOCK_M / config** that the benchmark needs
+  can live in the Triton `.patch`.
+- If the real fix goes to the **fork**, the Triton `.patch` is still needed as a
+  standing carry so the benchmark reflects it — it is NOT auto-superseded by the
+  fork PR (different repo than the pin). Say this explicitly in the patch PR.
+
 ## Contributing to vllm-project/vllm
 
 vLLM uses `ruff`, `mypy`, `isort`. Before pushing:
@@ -119,6 +144,23 @@ mypy vllm/worker/xpu_worker.py
 
 PR checklist: describe the XPU-specific change, include benchmark numbers
 if perf-related, tag `@vllm-bot run xpu tests` in a comment to trigger XPU CI.
+
+### Pitfall: editable vLLM install + cwd-dependent imports
+
+With multiple editable vLLM checkouts installed, `import vllm` can resolve to a
+**different repo depending on the current working directory** — so you can edit
+one tree but measure/test another. Always print `module.__file__` at the top of
+any verify/bench script and confirm it's the tree you changed. Pin it with
+`PYTHONPATH=<repo>` rather than trusting cwd.
+
+### Pitfall: vLLM reqs clobber triton-xpu
+
+`pip install -r vllm/requirements/xpu.txt` (or `pip install vllm`) pulls vanilla
+`triton`, overwriting the Intel `triton-xpu` build and breaking the Intel
+backend (`ImportError: cannot import name 'intel' from triton._C.libtriton`).
+Install vLLM with `--no-deps` (deps already present), and after any vLLM install
+verify `from triton._C.libtriton import intel` still imports. Restore by
+reinstalling/​copying the `triton-xpu` package if clobbered.
 
 ## Triton attention kernels: where tile sizes are set
 
@@ -167,6 +209,24 @@ Conventions worth reusing:
 Do NOT replace existing kernel autotuning with a deterministic Python heuristic
 — that is the old hardcoded approach autotuning is meant to replace. Autotuning
 can pick different tile sizes per workload signature than a fixed rule would.
+
+### Tensor-descriptor (TD) loads with non-power-of-2 dims
+
+Triton's `make_tensor_descriptor` requires **every `block_shape` dim to be a
+power of 2** (the middle dim of a 3D descriptor too — verified). So a TD load/
+store over `num_queries_per_kv` heads is gated off when the GQA ratio isn't pow2
+(e.g. Qwen2-7B 28/4=7), forcing the slow pointer path. Pattern to enable it:
+- **Load** can pad: read `NQ_PADDED = next_pow2(nq)` columns (the descriptor
+  zero-pads past the real extent, like `HEAD_SIZE_PADDED`), pack
+  `BLOCK_M = BLOCK_Q * NQ_PADDED`, and **mask** the padding head slots
+  (`head_in_group < nq`) so they don't alias the next group. Triton rejects a
+  static slice `x[:, :nq, :]` — use masking, not slicing.
+- **Store** cannot pad (a padded TD store corrupts neighbouring heads) — gate it
+  to pow2 nq only and fall back to the masked pointer store otherwise.
+- Anything deriving `BLOCK_Q` from `BLOCK_M // nq` (e.g. loop-bound helpers) must
+  switch to `BLOCK_Q - 1` style math, since `(BLOCK_M-1)//nq` overshoots once
+  BLOCK_M is padded. Confirm the change is a **no-op for pow2** (NQ_PADDED == nq)
+  — both arithmetically and by diffing kernel output against baseline.
 
 ### Benchmark a kernel after a tile-size change
 

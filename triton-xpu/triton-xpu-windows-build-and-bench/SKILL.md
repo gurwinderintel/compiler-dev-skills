@@ -178,6 +178,17 @@ noise). When you see a small regression on a no-op-gated config, prove
 IR-equivalence with the project's `-opt` tool **before** re-timing with
 more trials.
 
+**Single-shot GPU timings are not trustworthy.** A JIT'd kernel timed once
+showed **3.7× run-to-run variance** for identical code (28 vs 103 ms) — compile
++ clock ramp + noise. Never quote one run: warm up ≥50 calls, then median+min
+over ≥10 trials × ≥50 iters; trust it only at sub-1% median/min spread.
+
+**Prove WHICH code ran.** Swap only the file under test
+(`git checkout <commit> -- <file>`), same harness/cwd/env, and print
+`module.__file__` — with multiple editable checkouts an import resolves
+cwd-dependently, so you can measure a tree you didn't change. Pin with
+`PYTHONPATH`. A perf claim against the wrong tree is worse than none.
+
 ## Stage 5 — Ship the PR
 
 1. **Commit only source files.** Not benchmarks, build scripts, logs, or
