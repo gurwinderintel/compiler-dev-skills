@@ -77,6 +77,24 @@ Reply comment format — short, direct, one point per paragraph:
 Verified locally: <what you ran and what it produced>.
 ```
 
+## Posting findings on public issues/PRs
+
+Comments on a public tracker are read by maintainers and outlive the thread —
+hold them to a higher bar than a chat message.
+
+- Post a root-cause claim only after a trace/measurement confirms the mechanism.
+  Until then, frame it as observation, not conclusion: "doesn't reproduce on
+  <env>; here's what I see — what's your exact version/hardware?" beats
+  asserting "no bug" or "the bug is X."
+- State the environment behind every measurement (hardware, package version,
+  clean vs patched). A result that holds on one GPU/version may not generalize;
+  say so rather than implying it's universal.
+- When you have to correct an earlier claim, **edit the original comment** in
+  place (`gh api -X PATCH .../comments/<id>`); don't append a second comment and
+  don't leave the wrong one standing. A reader should never have to reconcile
+  two contradictory comments from you. Delete a stray duplicate
+  (`gh api -X DELETE .../comments/<id>`) rather than letting it linger.
+
 ## Splitting PRs when asked
 
 If reviewer says "use two PRs":

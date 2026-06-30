@@ -68,6 +68,46 @@ def _traced(self, node1, node2):
 sched_module.Scheduler.speedup_by_fusion = _traced
 ```
 
+### Prove the mechanism before claiming a root cause
+
+A plausible-sounding root cause is not a verified one. Before asserting "X is
+pruned / skipped / never runs," confirm it with a trace, not by reading code:
+
+- Count the calls that matter (e.g. wrap `benchmark_codegened_module` and print
+  how many times the candidate is actually benchmarked). "Never benchmarked" and
+  "benchmarked then declined" look identical in the final program but are
+  opposite root causes.
+- Reproduce on a **clean, pip-reinstalled** package — not your hand-edited
+  site-packages. A hand-reverted file is not a clean baseline; force-reinstall
+  (`pip install --force-reinstall --no-deps <pkg>==<ver> --index-url ...`) and
+  re-confirm the symptom there.
+- Match the issue's exact config. `max_autotune_gemm_backends="TRITON"` and
+  `"TRITON,ATEN"` exercise different scheduler paths — `ms1` (best unfused) is
+  the best Triton GEMM in the first case and the vendor GEMM in the second, so
+  the fusion decision differs. Don't refute the reporter's scenario by testing
+  a different one.
+- "Fusion/choice declined" is often **correct behavior**, not a bug. Measure the
+  candidate end-to-end vs the alternative before calling it a defect. A decline
+  is a bug only if the declined option is actually faster.
+
+### Tuning gap vs codegen gap vs measurement bug
+
+When a Triton kernel underperforms a vendor kernel, separate three causes before
+proposing a fix — they need different fixes:
+
+1. **Tuning gap** — the heuristic lacks the good config. Check whether the
+   winning config from a standalone benchmark is even in the template's config
+   list; if not, add it and re-measure.
+2. **Codegen gap** — the config exists but the generated kernel is slow (missing
+   a backend knob, e.g. a large-register-file / warp-count flag the standalone
+   benchmark sets but the template never plumbs through).
+3. **Measurement bug** — the autotuner's *measured* times are not physical
+   (e.g. far slower than the FLOP count allows, or the same config timing
+   differently across runs). Sanity-check one autotune timing against a
+   standalone benchmark of the identical config. If they disagree wildly, the
+   autotuner is picking on noise and adding configs won't help — fix the
+   measurement first.
+
 ## Step 3: Patch the installed environment (no rebuild)
 
 For Python-only Inductor changes, patch the installed site-packages directly:
@@ -166,3 +206,8 @@ echo 'apply_patch patch/<N>-<desc>.patch' >> scripts/patch-pytorch.sh
 - Forgetting to clear `/tmp/torchinductor_*` — stale cache masks your fix
 - Posting "Generated with Claude Code" or AI attribution on PRs/comments
 - Patching without verifying `python -c "import torch._inductor.scheduler"` still works
+- Posting a root cause before tracing confirms the mechanism — "looks like it's
+  pruned" is a hypothesis, not a finding
+- Refuting an issue by testing a different backend config than the reporter used
+- Assuming a slow Triton kernel needs more configs before checking the
+  autotuner's measured times are physical
