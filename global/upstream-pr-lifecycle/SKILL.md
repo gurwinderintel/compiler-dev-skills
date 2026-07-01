@@ -45,6 +45,36 @@ A deterministic heuristic you invent may be exactly the thing the issue is
 trying to *replace*. Read the issue's stated intent (e.g. "add a tuning
 framework", "add more complex tuning on top") before assuming the fix's shape.
 
+### "Still buggy?" — reproduce against CURRENT main, don't trust the report
+
+A bug report is a snapshot of an old version. Before fixing, reproduce it on
+current `main` — it may already be fixed, often **at a different layer than the
+report names**, so the code the report points at still *looks* wrong while the
+runtime behaves correctly. Two real cases:
+- A selector still only checked `is_rocm()` (report said "add `is_xpu()`"), but
+  the crash was gone — the fix had moved to a backend-oracle that already
+  routed the platform correctly. The proposed one-liner would have been wrong.
+- A "still broken" symptom didn't reproduce because a dependency changed
+  (e.g. buffer alloc switched `torch.empty` → `torch.zeros`, masking a
+  use-of-uninitialized bug).
+
+So: **run the actual repro** (real model/input if needed), not just a code read.
+"The code at the cited line looks unchanged" is not evidence the bug is live.
+
+### Verifying someone else's fix PR
+
+Contributors often open a fix but can't test it (no hardware) and ask for
+verification — a high-value, low-risk contribution. To do it credibly:
+1. Reproduce the bug on the **unpatched** build first. If it doesn't reproduce,
+   you cannot claim the patch fixes it — find the missing precondition
+   (version, dtype, uninitialized memory, concurrency) before proceeding.
+2. Confirm the patched code path is the one your repro actually exercises. A
+   fix to path A proves nothing if your input takes path B (e.g. a
+   tensor-descriptor fix when your shape falls back to the pointer path).
+3. Report exactly what you ran, what reproduced, and what didn't — including
+   "safe no-op on my config" when you couldn't trigger the original symptom.
+   An honest "couldn't reproduce because X" is more useful than a hollow "LGTM".
+
 ## Opening
 
 - Push to your fork, open against upstream main with `gh pr create --repo upstream/repo --head fork:branch`

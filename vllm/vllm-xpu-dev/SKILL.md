@@ -145,6 +145,32 @@ mypy vllm/worker/xpu_worker.py
 PR checklist: describe the XPU-specific change, include benchmark numbers
 if perf-related, tag `@vllm-bot run xpu tests` in a comment to trigger XPU CI.
 
+### Upstream PR mechanics (vllm-project/vllm)
+
+- **DCO is required** — every commit needs a `Signed-off-by:` trailer or the DCO
+  check hard-fails and blocks merge. Commit with `git commit --signoff` (amend
+  existing ones: `git commit --amend --no-edit --signoff`, then force-push).
+- **`buildkite/intel-ci` is the XPU CI** — but for outside-fork PRs it fails
+  in ~2s with an "Access"/permission signal until a maintainer authorizes it.
+  A sub-5s "fail" is a gate, not a test failure; a real build takes minutes.
+- **`pre-run-check`** fails until a maintainer adds the `ready`/`verified` label
+  (or the author has ≥4 merged PRs) — same outside-contributor gate as the
+  internal repos; you can't self-clear it.
+- **Rebase before pushing an external fork PR** — a branch behind `main` makes
+  the CI dispatcher refuse ("needs rebasing"); rebasing proactively avoids it.
+- Verify perf changes on your own hardware and say so in the PR; upstream CI is
+  CUDA and cannot validate an XPU perf claim.
+
+### Verifying on public `main` without a full reinstall
+
+To test a change against current public `main` when your built env is pinned to
+an older commit: clone `main` and put the **whole package** on `PYTHONPATH`
+(overlay), not just the one edited file. Overlaying a single file mixes new code
+with the old package and breaks on drift (e.g. `KVQuantMode.NEW_ENUM` missing).
+First check how far `main` has drifted (`git rev-list --count <pin>..origin/main`
+and diff the target file) — if the target region is byte-identical, the pinned
+build already represents it.
+
 ### Pitfall: editable vLLM install + cwd-dependent imports
 
 With multiple editable vLLM checkouts installed, `import vllm` can resolve to a
