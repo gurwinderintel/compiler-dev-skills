@@ -1,11 +1,11 @@
 ---
 name: code-review
 description: >-
-  Read and understand a GitHub PR diff before responding to it or implementing
-  a fix. Use when: a maintainer says "see PR #N for context"; you need to
-  understand a large diff (200+ lines) before jumping in; you want to spot
-  incomplete fixes or missing code paths in someone else's PR; or you are
-  preparing targeted questions before asking for a reviewer's time.
+  Read and understand someone else's GitHub PR diff before responding or fixing.
+  Use when: a maintainer says "see PR #N for context"; you must grasp a large
+  (200+ line) diff before jumping in; you want to spot incomplete fixes or
+  missing code paths; or you're preparing targeted questions for a reviewer.
+  For managing your OWN PR through review, see [[upstream-pr-lifecycle]].
 ---
 
 # Reading a PR Diff Systematically
