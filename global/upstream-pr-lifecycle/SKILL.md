@@ -26,8 +26,13 @@ gh pr diff <PR> --repo $REPO
 Decision tree:
 - **Approved/mergeable PR that `Closes #N`** → no work. Report it, optionally
   apply its patch to verify, stop.
-- **Closed PR for the same goal** → read WHY it closed. Often reveals the
-  rejected approach or a different lever for the same fix.
+- **Closed PR for the same goal** → read WHY it closed. Rejected-on-approach vs
+  merged-then-reverted vs **stale/unreviewed** each implies a different move. If
+  it went stale (author pinged, no reviewer response — not rejected), do NOT open
+  a competing PR: comment on the issue confirming it's still live, offer your
+  improvement, and **defer to the original author** ("happy to open a PR if you
+  aren't reviving it"). A competing PR on a trivial fix someone already owns reads
+  as low-value duplication.
 - **Issue assigned to someone** → they're likely on it; check their fork/branches
   before a parallel effort.
 
