@@ -99,5 +99,11 @@ Gains below are measured from merged PRs (hardware in parens); pick by bottlenec
 - Report a before/after numeric contrast in the PR body; state hardware and
   build (from-source, tag/commit).
 
+## References (progressive disclosure)
+- `references/levers-and-traps.md` — full perf-lever & correctness-trap detail.
+- `references/perf-pr-deep-analysis.md` — 31 merged perf PRs, measured gains, bottleneck→lever matrix, anti-patterns.
+- `references/untapped-techniques-study.md` — forward-looking study of NOT-yet-applied techniques (git-mined + research); Xe-vs-NVIDIA applicability; B60 experiment backlog.
+- `references/measured-experiments-b60.md` — hardware-measured results; why the three "cheap flag" backlog items weren't cheap (read the kernel body, not the config diff).
+
 Related: [[upstream-pr-lifecycle]], [[ci-driven-iteration]], and the repo-specific
 `vllm-xpu-dev`, `pytorch-xpu-dev`, `compiler-pass-dev` skills.
