@@ -44,15 +44,19 @@ How the ecosystem actually lands XPU perf and correctness work across
 | Triton vLLM-kernel autotune / tile tuning | benchmark `.patch` overlay, NOT compiler source |
 | Exception class defeats autotuner recovery | classify at the C/C++ build-log site, raise `OutOfResources` (not opaque error) |
 
-## Perf levers (pick by bottleneck — full detail in references/levers-and-traps.md)
+## Perf levers, ranked by measured gain (deep detail: references/perf-pr-deep-analysis.md)
 
-- **2D-block / tensor-descriptor IO** (Xe2/Xe3, highest impact): `tl.make_tensor_descriptor` over pointer/scalar loads; `block_shape` pow2/axis → pad-to-pow2 + mask on load, keep store pow2-only. ~1.9x.
-- **Tile size (not block size)**: decouple `TILE_SIZE` from KV `BLOCK_SIZE`; widen CUDA-tuned `BLOCK_M` 16→32 to saturate the matrix engine on matmul-bound prefill. ~1.5–2x.
-- **@triton.autotune** + `@triton.heuristics` + `early_config_prune`; strip fixed-shape hints; encode the real invariant, not a crash blocklist.
-- **SLM-stage FMA dots** on non-DPAS iGPUs at `ttg.convert_layout` (not by rewriting `tt.load`); gate on `BlockedEncoding`. ~1.86x + unblocks PTSS-overflow compiles.
-- **Vectorize** with `memory::aligned_vector` (pack 8 bf16 → `uint4`); **full occupancy** (1024-wide 1D launch); **SLM atomics** for scatter/index_add.
-- **Dequant-avoid**: register-dequant int4 GEMV / WNA16 oracle over dequant+matmul (also fixes MoE bf16 OOM); FP8→FP16 rebias `fmul`. Audit platform early-returns AND platform-agnostic capability checks.
-- **Bounded scratch** (two-pass count-then-scatter) for OOM.
+Gains below are measured from merged PRs (hardware in parens); pick by bottleneck.
+
+- **Get onto 2D-block IO** where the compiler fell back to scalar gather (matmul-underutilized / transposed / grouped GEMM): fix stride analysis for runtime/column-major strides, cost-guard layout remat, `tl.make_tensor_descriptor`. **2.8–7.7x** (grouped GEMM), ~3x transposed. `block_shape` pow2/axis → pad-to-pow2 + mask on *load*, store pow2-only.
+- **Split-K two-stage reduction** for M≫N low-occupancy column reductions (norm bwd γ/β): **~40x** (PVC 9→0.21ms). Gate on M>64K, occupancy<50%.
+- **Register-dequant FP8→bf16/fp16** via bit-reinterpret + single `fmul` rebias (kill LUT+select): **−59% / −35%** on fp8-KV attention (PVC/BMG). i16 mask domain only (PVC IGC FTZ bug); bypassed on Xe3P+.
+- **Vectorize contiguous-axis IO** with `memory::aligned_vector` / pack 8 bf16→`uint4` (memory-bound, high L3-write / scoreboard stalls): **1.4–4x** (BMG/PVC). Gotcha: needs alignment+divisibility, else silent scalar fallback — shape-specific, can regress untested shapes.
+- **Tile size ≠ block size**: decouple `TILE_SIZE` from KV `BLOCK_SIZE`; widen CUDA-tuned `BLOCK_M` 16→32 for matmul-bound prefill. **~1.5–2x**. Gate pow2 GQA, no-op decode.
+- **@triton.autotune** + `@triton.heuristics` + `early_config_prune`; loop-fission multi-dot loops to cut live accumulators (grf_mode 256, **+10–27%**).
+- **Host-overhead** (eager/launch-bound only — vanishes under CUDA graphs): C-ext stream/device lookup (**1.37x**), native op vs einops (**8–21x/op, +22% E2E**), deferred event sync.
+- **Fuse to drop HBM roundtrips** (act+quant, RoPE+KV-write): small (+1–6%), workload-dependent.
+- **Dequant-avoid routing** (WNA16 oracle over bf16 dequant): fixes MoE OOM. **SLM atomics** for scatter: data-dependent — verify locality (regressed broad workloads in #2294). **Bounded scratch** (two-pass count-then-scatter) for OOM.
 
 ## Correctness traps (top ones — full list in references/levers-and-traps.md)
 
